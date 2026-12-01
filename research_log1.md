@@ -67,3 +67,17 @@
 **Conclusion:** Tuning gives a small but consistent improvement, mostly from class weighting and stronger regularisation. Chosen settings: n_estimators=200, min_samples_leaf=20, max_samples=0.7, max_features=0.5, max_depth=16, class_weight='balanced'.
 
 **Next:** performance within children under 5, a stacked ensemble, final model and test predictions.
+## 1 Dec 2026: Performance by age group and stacked ensemble
+
+**Does climate help within age groups?** Using out-of-fold predictions from the tuned random forest (5-fold CV), we compared ROC-AUC without climate features (set B) and with them (set C) in each age group, with 95% bootstrap intervals for the difference (500 resamples). Files: outputs/under5_results.csv.
+- Under 5 (n=1,733): 0.632 to 0.702, change +0.070 (95% interval 0.037 to 0.101). Clear improvement.
+- 5 to 14 (n=117): change -0.004 (interval -0.063 to 0.060). Inconclusive; the group is too small.
+- 15 and over (n=1,296): change +0.020 (interval 0.000 to 0.040). Borderline.
+- All ages (n=3,146): 0.777 to 0.795, change +0.018 (interval 0.010 to 0.025).
+The overall climate gain therefore comes mainly from children under 5, the group the literature identifies as most climate-vulnerable (Kiragga et al., 2025). Caveat: time-varying climate features may partly reflect year or season rather than weather itself.
+
+**Stacked ensemble:** Random forest, gradient boosting and logistic regression combined with a logistic regression meta-model (5-fold CV, same folds). Stack ROC-AUC 0.775 (std 0.014), balanced accuracy 0.680; tuned random forest ROC-AUC 0.797 (std 0.015), balanced accuracy 0.731. The stack did not help, probably because all models see the same features and age dominates them, and the weaker base models add noise. The comparison slightly favours the forest because its settings were tuned on the same data, but the gap is larger than that bias (nested CV showed about 0.005). Files: outputs/stacking_results.csv.
+
+**Decision:** Final model is the tuned random forest on feature set C (settings in the tuning entry).
+
+**Next:** fit the final model on all training data, generate test predictions, make report figures, write findings and recommendations.
