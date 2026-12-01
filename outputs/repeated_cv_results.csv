@@ -1,0 +1,6 @@
+features,auc_mean,auc_std,bal_acc_mean
+B: original columns,0.771,0.017,0.704
+C: + all climate,0.788,0.017,0.699
+C-static: + elevation/slope only,0.765,0.015,0.698
+C-varying: + time-varying climate only,0.788,0.017,0.695
+D: + lagged,0.784,0.017,0.693
