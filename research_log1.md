@@ -56,3 +56,14 @@
 **Conclusion so far:** Age is by far the strongest predictor. Time-varying climate features add a small improvement in ROC-AUC, and lagged windows do not improve on them. Consistent with the literature that climate acts as an indirect cause of death.
 
 **Next:** hyperparameter tuning of the best model, performance within children under 5, a check on how much of the climate gain comes from year or season trends, and a stacked ensemble.
+## 1 Dec 2026: Hyperparameter tuning (random forest, feature set C)
+
+**Setup:** Random search (25 combinations, 5-fold CV, ROC-AUC) over number of trees, depth, minimum leaf size, features per split, class weighting and rows per tree. Honest check with nested cross-validation: the search was repeated inside each of 5 outer folds (10 combinations, 3 inner folds) and compared with the default random forest on the same outer folds. Files: outputs/tuning_top5.csv, outputs/nested_cv_results.csv.
+
+**Search results:** The five best settings scored 0.793 to 0.797 ROC-AUC, a spread smaller than the fold-to-fold variation (about 0.015), so many settings perform equally well. All five used 30 to 50% of the features per split, and four of five used class_weight='balanced'.
+
+**Nested CV result (unbiased):** Tuned forest ROC-AUC 0.795 vs 0.790 for the default; higher in all 5 folds (differences from +0.0005 to +0.0125). Balanced accuracy 0.710 vs 0.696; higher in 4 of 5 folds. The best search score (0.797) is slightly optimistic because those settings were chosen on the same data.
+
+**Conclusion:** Tuning gives a small but consistent improvement, mostly from class weighting and stronger regularisation. Chosen settings: n_estimators=200, min_samples_leaf=20, max_samples=0.7, max_features=0.5, max_depth=16, class_weight='balanced'.
+
+**Next:** performance within children under 5, a stacked ensemble, final model and test predictions.
