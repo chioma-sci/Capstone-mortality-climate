@@ -1,0 +1,3 @@
+model,auc_mean,auc_std,bal_acc_mean
+Tuned random forest,0.7967,0.0154,0.7309
+Stacked ensemble,0.7749,0.0142,0.68
