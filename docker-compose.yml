@@ -1,0 +1,29 @@
+services:
+  climasens-ml:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: climasens-ml-service
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      STATE_DIR: /app/local_state
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ./local_state:/app/local_state
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

@@ -1,0 +1,6 @@
+{
+  "name": "ClimaSens ML — Climate-Sensitive Mortality Intelligence",
+  "description": "Machine learning workbench and epidemiological analytics platform modeling climate-sensitive mortality across Ugandan surveillance zones using meteorological observations and Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

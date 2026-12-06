@@ -1,20 +1,79 @@
-# Capstone-mortality-climate
-End-to-end machine learning project predicting whether a death is climate-sensitive, using mortality records from eastern Uganda (2007-2022) and climate features. Includes EDA, feature engineering, model comparison and findings.
-Goal: Build an end-to-end machine learning solution that predicts whether a death is climate-sensitive, using mortality records from eastern Uganda (2007-2022). We will explore the data, clean and engineer features, compare models, and report our findings and recommendations.
-me: lead and integrator	1 person	Plan, daily check-ins, merging the notebook, final submission, and the "approach and decisions" write-up
-EDA and visualisation	1–2 people	Distributions, target balance, trends over time, location and zone patterns, age vs target, correlations
-Cleaning and preprocessing	1 person	Data types, duplicates, outliers (for example age, and temperature consistency across min, avg and max), encoding, scaling, and a reusable preprocessing pipeline
-Feature engineering	1–2 people	Date features (month, season, year), age groups, location-level features, temperature range, and the downloaded climate features if you go that route
-Modelling	2	people Baseline, then tree-based models and tuning. Split the models between the two (see Days 5 to 8)
-Evaluation, interpretation and report	1	person Metrics, confusion matrix, ROC curve, feature importance or SHAP, the findings and recommendations.
-10-day timeline (Thu 26 Nov to Sat 5 Dec)
-	Thu 26 Nov	Kickoff: read the brief together, assign roles, confirm the metric and the climate-features question with your lecturer, set up the repo and the notebook skeleton	Roles list and notebook skeleton with section headings
-	Fri 27 Nov	Everyone loads the data and does first-look checks. Start EDA and cleaning	Data-quality notes and a first batch of plots
-	Sat 28 Nov	Finish EDA. Cleaning pipeline done. Start climate-feature download if needed	Cleaned dataset, EDA insights list
-	Sun 29 Nov	Feature engineering. Agree one validation scheme (stratified k-fold on train)	Final feature set v1, a documented CV setup
-	Mon 30 Nov	Baseline models (logistic regression, plus a simple tree)	A baseline score everyone can beat
-	Tue 1 Dec	Stronger models: random forest, gradient boosting (XGBoost, LightGBM). One modeller takes each family	Comparison table v1
-	Wed 2 Dec	Hyperparameter tuning and handling class imbalance	Tuned models
-	Thu 3 Dec	Pick the final model. Full evaluation, interpretation, and predictions on the test set	Final metrics, feature importance, test predictions file
-	Fri 4 Dec	Write-up: findings, conclusions, recommendations, clean the notebook so it runs top to bottom, polish the plots	Complete draft notebook and summary
-	Sat 5 Dec	Review the whole thing, rerun the notebook from scratch, fix any errors, submit	Submitted project
+# ClimaSens ML — Local Deployment Service
+
+Self-contained climate-sensitive mortality modeling, risk simulation, and epidemiological surveillance service built on Node.js 22+ and React. All datasets (`Train__1__2a7534c1.csv`, `Test_95d616ac.csv`, `data_dictionary_ae25d6af.csv`, `downloaded_climate_features_data_dictionary_e9b7730d.csv`) are bundled locally under `public/assets/aistudio/` so every machine learning and analytics feature runs 100% locally offline.
+
+## Requirements
+
+- **Node.js 22.18+** (uses native TypeScript stripping for `node server.ts`, verified on `v22.23.5`)
+- Or **Docker + Docker Compose**
+- Optional: `GEMINI_API_KEY` in `.env` if you want to enable the Gemini AI Epidemiologist synthesis endpoints (`/api/ai/analyze`, `/api/ai/analyze-stream`).
+
+## Option 1: Direct Local Node Service
+
+```bash
+cp .env.example .env
+npm install
+npm run build
+npm run start:local
+```
+
+Or run the one-step launcher script:
+
+```bash
+chmod +x scripts/start-local.sh
+./scripts/start-local.sh
+```
+
+The service listens on `http://0.0.0.0:3000` (override `PORT` or `HOST` in `.env`).
+
+## Option 2: Docker Compose Service
+
+```bash
+docker compose up -d --build
+```
+
+Check container readiness:
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+Persisted model settings (`model-config.json`) and uploaded supplemental climate CSVs (`supplemental-climate.csv`) are saved in `./local_state` and automatically restored across restarts.
+
+## Option 3: Linux `systemd` Background Service
+
+```ini
+[Unit]
+Description=ClimaSens ML Local Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/climasens-ml
+Environment=NODE_ENV=production
+Environment=PORT=3000
+EnvironmentFile=/opt/climasens-ml/.env
+ExecStart=/usr/bin/node /opt/climasens-ml/server.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## Service Endpoints
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Readiness check returning active model ROC-AUC, dataset counts, uptime, and state directory |
+| `GET` | `/api/dataset/summary` | Full cohort distributions, spatial bounds, Train-vs-Test drift, rolling weather stats, and dictionaries |
+| `GET` | `/api/dataset/train-records` | Paginated search & filter over all 3,146 labeled training records |
+| `POST` | `/api/dataset/merge-climate` | Merge supplemental climate/satellite CSV keyed by `ID` (`ndvi_30d`, `elevation`, etc.) & retrain |
+| `POST` | `/api/dataset/reset-climate` | Revert supplemental climate overrides back to built-in rolling windows |
+| `GET` | `/api/ml/status` | Active cross-validated model metrics, feature importances, and test summary |
+| `POST` | `/api/ml/train` | Retrain GBDT / Random Forest / Logistic Regression with custom hyperparameters & CV strategy |
+| `GET` | `/api/ml/test-predictions` | Paginated scored predictions across all 1,030 test records |
+| `GET` | `/api/ml/export-csv` | Download scored test predictions CSV |
+| `POST` | `/api/ml/predict` | Single-record real-time risk inference & local feature attributions |
+| `POST` | `/api/ml/batch-predict` | Batch JSON inference endpoint (up to 500 records per request) |
+| `POST` | `/api/ai/analyze-stream` | Streaming SSE epidemiological synthesis (requires `GEMINI_API_KEY`) |
